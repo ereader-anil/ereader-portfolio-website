@@ -1,0 +1,38 @@
+
+# Dependencies
+node_modules/
+
+# Build files
+build/
+dist/
+coverage/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+logs/
+
+# Private credentials
+*.pem
+*.key
+*.p12
+*.pfx
+serviceAccountKey.json
+firebase-adminsdk-*.json
+
+# Database backups
+*.sql
+*.dump
+*.bak
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/

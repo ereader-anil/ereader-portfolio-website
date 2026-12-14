@@ -1,0 +1,85 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: prime-charge-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${SQL_DB_NAME:?Set SQL_DB_NAME in .env}
+      POSTGRES_USER: ${SQL_USER:?Set SQL_USER in .env}
+      POSTGRES_PASSWORD: ${SQL_PASSWORD:?Set strong SQL_PASSWORD in .env}
+    # Bound only to internal network; do not expose 5432 to external interfaces in production
+    networks:
+      - csms_internal
+    volumes:
+      - prime_charge_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${SQL_USER} -d ${SQL_DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: prime-charge-redis
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}", "--appendonly", "yes"]
+    networks:
+      - csms_internal
+    volumes:
+      - prime_charge_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: prime-charge-csms
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      SQL_HOST: postgres
+      SQL_PORT: 5432
+      SQL_DB_NAME: ${SQL_DB_NAME}
+      SQL_USER: ${SQL_USER}
+      SQL_PASSWORD: ${SQL_PASSWORD}
+      SQL_SSL: ${SQL_SSL:-false}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      APP_URL: ${APP_URL:?Set public HTTPS APP_URL in .env}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      AUTH_TOKEN_SECRET: ${AUTH_TOKEN_SECRET:?Set 64-char hex AUTH_TOKEN_SECRET in .env}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?Set 64-char hex DATA_ENCRYPTION_KEY in .env}
+      ENFORCE_HTTPS: ${ENFORCE_HTTPS:-true}
+      OCPP_REQUIRE_TLS: ${OCPP_REQUIRE_TLS:-true}
+      OCPP_REQUIRE_AUTH: ${OCPP_REQUIRE_AUTH:-true}
+      ENABLE_API_DOCS: ${ENABLE_API_DOCS:-false}
+      ESEWA_SECRET_KEY: ${ESEWA_SECRET_KEY:-}
+      KHALTI_SECRET_KEY: ${KHALTI_SECRET_KEY:-}
+      PRIME_ADMIN_PASSWORD: ${PRIME_ADMIN_PASSWORD:-}
+    networks:
+      - csms_internal
+      - csms_edge
+    ports:
+      - "127.0.0.1:3000:3000"
+
+networks:
+  csms_internal:
+    internal: true
+  csms_edge:
+
+volumes:
+  prime_charge_pgdata:
+  prime_charge_redis:

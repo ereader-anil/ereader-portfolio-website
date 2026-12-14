@@ -1,0 +1,6 @@
+{
+  "name": "PRIME CHARGE — EV CSMS",
+  "description": "Enterprise EV Charging Station Management System (CSMS) by Prime Renewables Pvt. Ltd. featuring multi-tenant CPO management, OCPP 1.6J/2.0.1 WebSocket gateway, charger simulator, real-time monitoring, billing, energy/BESS management, and customer portal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
